@@ -2,63 +2,100 @@
 
 use core::fmt;
 
-/// One kibibyte in bytes.
+/// Default buffer size used by [`BufferStrategy::Default`](crate::types::policy::BufferStrategy).
+///
+/// 8 KiB is chosen as a balance between minimizing system-call overhead
+/// (larger buffers reduce calls) and keeping memory usage reasonable when
+/// many downloads run concurrently.
+pub const DEFAULT_BUFFER_SIZE: ByteSize = ByteSize::from_bytes(8192);
+
+/// One kibibyte in bytes
 pub const KIB: u64 = 1024;
-/// One mebibyte in bytes.
+/// One mebibyte in bytes
 pub const MIB: u64 = 1024 * 1024;
-/// One gibibyte in bytes.
+/// One gibibyte in bytes
 pub const GIB: u64 = 1024 * 1024 * 1024;
 
-/// One kibibyte as `f64`.
+/// One kibibyte as `f64`
 pub const KIB_F64: f64 = KIB as f64;
-/// One mebibyte as `f64`.
+/// One mebibyte as `f64`
 pub const MIB_F64: f64 = MIB as f64;
-/// One gibibyte as `f64`.
+/// One gibibyte as `f64`
 pub const GIB_F64: f64 = GIB as f64;
 
-/// A quantity of bytes, used for expressing sizes, limits, and transfer rates.
+/// A quantity of bytes, used for expressing sizes, limits, and transfer rates
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ByteSize(u64);
 
 impl ByteSize {
-    /// Zero bytes.
+    /// Zero bytes
     pub const ZERO: Self = Self(0);
 
-    /// Create from a raw byte count.
+    /// Create from a raw byte count
+    #[must_use]
     pub const fn from_bytes(bytes: u64) -> Self {
         Self(bytes)
     }
 
-    /// Create from kibibytes (KiB).
+    /// Create from kibibytes (KiB)
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use download_manager_core::types::byte_size::ByteSize;
+    ///
+    /// let size = ByteSize::kib(4);
+    /// assert_eq!(size.as_bytes(), 4096);
+    /// ```
+    #[must_use]
     pub const fn kib(kib: u64) -> Self {
         Self(kib * KIB)
     }
 
-    /// Create from mebibytes (MiB).
+    /// Create from mebibytes (MiB)
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use download_manager_core::types::byte_size::ByteSize;
+    ///
+    /// let size = ByteSize::mib(2);
+    /// assert_eq!(size.as_bytes(), 2 * 1024 * 1024);
+    /// ```
+    #[must_use]
     pub const fn mib(mib: u64) -> Self {
         Self(mib * MIB)
     }
 
-    /// Create from gibibytes (GiB).
+    /// Create from gibibytes (GiB)
+    #[must_use]
     pub const fn gib(gib: u64) -> Self {
         Self(gib * GIB)
     }
 
-    /// Return the value as a raw byte count.
+    /// Return the value as a raw byte count
+    #[must_use]
     pub const fn as_bytes(self) -> u64 {
         self.0
     }
 
-    /// Return the value in kibibytes (truncated).
+    /// Return the value in kibibytes (truncated)
+    #[must_use]
     pub const fn as_kib(self) -> u64 {
         self.0 / KIB
     }
 
-    /// Return the value in mebibytes (truncated).
+    /// Return the value in mebibytes (truncated)
+    #[must_use]
     pub const fn as_mib(self) -> u64 {
         self.0 / MIB
     }
+}
 
+impl Default for ByteSize {
+    fn default() -> Self {
+        Self::ZERO
+    }
 }
 
 impl fmt::Display for ByteSize {
@@ -86,6 +123,13 @@ impl From<ByteSize> for u64 {
         size.0
     }
 }
+
+// ── Send + Sync assertion ───────────────────────────────────────────
+
+const _: () = {
+    const fn assert_send_sync<T: Send + Sync>() {}
+    assert_send_sync::<ByteSize>();
+};
 
 #[cfg(test)]
 mod tests {

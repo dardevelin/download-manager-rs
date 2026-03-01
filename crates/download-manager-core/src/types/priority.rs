@@ -4,8 +4,19 @@
 ///
 /// Higher-priority downloads are started before lower-priority ones
 /// when the queue is constrained.
+///
+/// # Examples
+///
+/// ```
+/// use download_manager_core::types::priority::Priority;
+///
+/// assert!(Priority::Critical > Priority::High);
+/// assert!(Priority::High > Priority::Normal);
+/// assert!(Priority::Normal > Priority::Low);
+/// assert!(Priority::Low > Priority::Background);
+/// ```
 #[non_exhaustive]
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(u8)]
 pub enum Priority {
     /// Priority level assigned to background tasks that should not compete
@@ -14,6 +25,7 @@ pub enum Priority {
     /// Below-normal priority.
     Low = 1,
     /// The default priority level.
+    #[default]
     Normal = 2,
     /// Above-normal priority.
     High = 3,
@@ -21,20 +33,21 @@ pub enum Priority {
     Critical = 4,
 }
 
-impl Default for Priority {
-    fn default() -> Self {
-        Self::Normal
-    }
-}
-
 impl core::fmt::Display for Priority {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         f.write_str(match self {
             Self::Background => "Background",
-            Self::Low        => "Low",
-            Self::Normal     => "Normal",
-            Self::High       => "High",
-            Self::Critical   => "Critical",
+            Self::Low => "Low",
+            Self::Normal => "Normal",
+            Self::High => "High",
+            Self::Critical => "Critical",
         })
     }
 }
+
+// ── Send + Sync assertion ───────────────────────────────────────────
+
+const _: () = {
+    const fn assert_send_sync<T: Send + Sync>() {}
+    assert_send_sync::<Priority>();
+};

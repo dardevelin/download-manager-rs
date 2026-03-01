@@ -1,4 +1,4 @@
-//! Core data types for the download manager.
+//! Core data types for the download manager
 //!
 //! # Submodules
 //!
@@ -13,13 +13,13 @@
 //! - [`policy`] — retry, conflict, and buffer strategy policy types.
 //! - [`error`] — canonical [`DownloadError`](error::DownloadError) and [`DownloadResult`](error::DownloadResult).
 
-pub mod id;
-pub mod byte_size;
 pub mod byte_range;
-pub mod request;
-pub mod progress;
-pub mod status;
-pub mod priority;
+pub mod byte_size;
 pub mod checksum;
-pub mod policy;
 pub mod error;
+pub mod id;
+pub mod policy;
+pub mod priority;
+pub mod progress;
+pub mod request;
+pub mod status;
