@@ -1,25 +1,38 @@
-//! Conflict resolution strategies for existing download targets.
+//! Conflict resolution strategies for existing download targets
+//!
+//! # Built-in resolvers
+//!
+//! * [`SkipResolver`] -- skips the download entirely.
+//! * [`OverwriteResolver`] -- overwrites the existing file.
+//! * [`RenameResolver`] -- generates a renamed path with a numeric suffix.
+//! * [`ResumeResolver`] -- resumes the download if the file is incomplete, otherwise skips.
+//! * [`ErrorResolver`] -- aborts the download with an error.
+//!
+//! The [`resolve()`] function dispatches a [`ConflictPolicy`](download_manager_core::types::policy::ConflictPolicy) to the appropriate resolver.
 
 pub mod resolvers;
 
+#[doc(inline)]
 pub use resolvers::{
-    ErrorResolver, OverwriteResolver, RenameResolver, ResumeResolver, SkipResolver, resolve,
+    resolve, ErrorResolver, OverwriteResolver, RenameResolver, ResumeResolver, SkipResolver,
 };
 
 #[cfg(test)]
 mod tests {
     use super::resolvers::*;
-    use download_manager_core::traits::conflict::{ConflictAction, ConflictContext, ConflictResolver};
+    use download_manager_core::traits::conflict::{
+        ConflictAction, ConflictContext, ConflictResolver,
+    };
     use download_manager_core::types::id::DownloadId;
     use download_manager_core::types::policy::ConflictPolicy;
 
     fn make_context(path: &str, existing_size: u64, expected_size: Option<u64>) -> ConflictContext {
-        ConflictContext {
-            id: DownloadId::from_raw(1),
-            path: std::path::PathBuf::from(path),
+        ConflictContext::new(
+            DownloadId::from_raw(1),
+            std::path::PathBuf::from(path),
             existing_size,
             expected_size,
-        }
+        )
     }
 
     #[test]
@@ -81,7 +94,9 @@ mod tests {
         let ctx = make_context("/tmp/file.txt", 100, Some(200));
         let resolver = RenameResolver::new(1);
         match resolver.resolve(&ctx) {
-            ConflictAction::Rename(path) => assert_eq!(path, "/tmp/file (1).txt"),
+            ConflictAction::Rename(path) => {
+                assert_eq!(path, "/tmp/file (1).txt");
+            }
             _ => panic!("expected Rename"),
         }
     }
@@ -91,7 +106,35 @@ mod tests {
         let ctx = make_context("/tmp/Makefile", 100, Some(200));
         let resolver = RenameResolver::new(2);
         match resolver.resolve(&ctx) {
-            ConflictAction::Rename(path) => assert_eq!(path, "/tmp/Makefile (2)"),
+            ConflictAction::Rename(path) => {
+                assert_eq!(path, "/tmp/Makefile (2)");
+            }
+            _ => panic!("expected Rename"),
+        }
+    }
+
+    #[test]
+    fn rename_resolver_no_extension_produces_bare_suffix() {
+        // A file with no extension and no parent directory.
+        let ctx = make_context("README", 0, None);
+        let resolver = RenameResolver::new(3);
+        match resolver.resolve(&ctx) {
+            ConflictAction::Rename(path) => {
+                assert_eq!(path, "README (3)");
+            }
+            _ => panic!("expected Rename"),
+        }
+    }
+
+    #[test]
+    fn rename_resolver_suffix_zero() {
+        // suffix = 0 is a valid value and must be preserved verbatim.
+        let ctx = make_context("/tmp/file.txt", 100, Some(200));
+        let resolver = RenameResolver::new(0);
+        match resolver.resolve(&ctx) {
+            ConflictAction::Rename(path) => {
+                assert_eq!(path, "/tmp/file (0).txt");
+            }
             _ => panic!("expected Rename"),
         }
     }
