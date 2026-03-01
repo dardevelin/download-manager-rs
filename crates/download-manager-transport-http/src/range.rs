@@ -1,16 +1,28 @@
-//! Helpers for HTTP range requests and Content-Disposition parsing.
+//! Helpers for HTTP range requests and Content-Disposition parsing
 
 use download_manager_core::types::byte_range::ByteRange;
 
-/// Build an HTTP `Range` header value from a [`ByteRange`].
+/// Build an HTTP `Range` header value from a [`ByteRange`]
+///
+/// # Examples
+///
+/// ```
+/// use download_manager_core::types::byte_range::ByteRange;
+/// use download_manager_transport_http::range::range_header_value;
+///
+/// let range = ByteRange::new(0, 499);
+/// assert_eq!(range_header_value(&range), "bytes=0-499");
+/// ```
+#[must_use]
 pub fn range_header_value(range: &ByteRange) -> String {
     format!("bytes={}-{}", range.start, range.end)
 }
 
-/// Extract a filename from a `Content-Disposition` header value.
+/// Extract a filename from a `Content-Disposition` header value
 ///
 /// Supports RFC 5987 `filename*=` (preferred) and both `filename="quoted"`
 /// and `filename=unquoted` forms.
+#[must_use]
 pub fn parse_content_disposition_filename(header: &str) -> Option<String> {
     // Try filename*= (RFC 5987) first — higher priority
     for part in header.split(';') {
@@ -34,18 +46,21 @@ pub fn parse_content_disposition_filename(header: &str) -> Option<String> {
     None
 }
 
-/// Simple percent-decoding (handles %XX sequences).
+/// Percent-decode a string, handling `%XX` hex sequences
+///
+/// Malformed sequences (truncated `%` at end of string, or invalid hex
+/// digits) are passed through literally. This matches browser behavior
+/// for Content-Disposition filenames.
 fn percent_decode(input: &str) -> String {
-    let mut result = Vec::new();
+    let mut result = Vec::with_capacity(input.len());
     let bytes = input.as_bytes();
     let mut i = 0;
     while i < bytes.len() {
         if bytes[i] == b'%' && i + 2 < bytes.len() {
-            if let Ok(byte) = u8::from_str_radix(
-                std::str::from_utf8(&bytes[i + 1..i + 3]).unwrap_or(""),
-                16,
-            ) {
-                result.push(byte);
+            let hi = bytes[i + 1];
+            let lo = bytes[i + 2];
+            if let (Some(h), Some(l)) = (hex_digit(hi), hex_digit(lo)) {
+                result.push(h << 4 | l);
                 i += 3;
                 continue;
             }
@@ -54,6 +69,16 @@ fn percent_decode(input: &str) -> String {
         i += 1;
     }
     String::from_utf8_lossy(&result).into_owned()
+}
+
+/// Convert an ASCII hex digit to its numeric value
+const fn hex_digit(b: u8) -> Option<u8> {
+    match b {
+        b'0'..=b'9' => Some(b - b'0'),
+        b'a'..=b'f' => Some(b - b'a' + 10),
+        b'A'..=b'F' => Some(b - b'A' + 10),
+        _ => None,
+    }
 }
 
 #[cfg(test)]
@@ -105,6 +130,42 @@ mod tests {
         assert_eq!(
             parse_content_disposition_filename(header),
             Some("preferred.txt".to_string())
+        );
+    }
+
+    #[test]
+    fn percent_decode_multibyte_utf8() {
+        let header = "attachment; filename*=UTF-8''caf%C3%A9.txt";
+        assert_eq!(
+            parse_content_disposition_filename(header),
+            Some("caf\u{00e9}.txt".to_string())
+        );
+    }
+
+    #[test]
+    fn percent_decode_invalid_hex_passes_through() {
+        let header = "attachment; filename*=UTF-8''file%ZZname.txt";
+        assert_eq!(
+            parse_content_disposition_filename(header),
+            Some("file%ZZname.txt".to_string())
+        );
+    }
+
+    #[test]
+    fn percent_decode_truncated_percent_at_end() {
+        let header = "attachment; filename*=UTF-8''file%2";
+        assert_eq!(
+            parse_content_disposition_filename(header),
+            Some("file%2".to_string())
+        );
+    }
+
+    #[test]
+    fn percent_decode_bare_percent_at_end() {
+        let header = "attachment; filename*=UTF-8''file%";
+        assert_eq!(
+            parse_content_disposition_filename(header),
+            Some("file%".to_string())
         );
     }
 }
