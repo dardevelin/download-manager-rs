@@ -8,9 +8,9 @@ description = "Integrity verification implementations for download-manager-rs"
 
 [features]
 default = ["sha256"]
-md5 = ["dep:md-5"]
-sha256 = ["dep:sha2"]
-sha512 = ["dep:sha2"]
+md5 = ["dep:md-5", "dep:subtle"]
+sha256 = ["dep:sha2", "dep:subtle"]
+sha512 = ["dep:sha2", "dep:subtle"]
 
 [lints]
 workspace = true
@@ -19,3 +19,4 @@ workspace = true
 download-manager-core = { workspace = true }
 md-5 = { version = "0.10", optional = true }
 sha2 = { version = "0.10", optional = true }
+subtle = { version = "2", optional = true }
