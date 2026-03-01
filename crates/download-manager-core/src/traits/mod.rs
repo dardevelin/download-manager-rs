@@ -1,4 +1,4 @@
-//! Extension traits defining the plugin interfaces.
+//! Extension traits defining the plugin interfaces
 //!
 //! Each trait in this module represents a pluggable component of the download
 //! pipeline.  Implement one or more to customise behavior:
@@ -14,11 +14,11 @@
 //! | [`ProgressObserver`](progress::ProgressObserver) | Receive progress events |
 //! | [`ConflictResolver`](conflict::ConflictResolver) | Decide action when files collide |
 
+pub mod allocator;
+pub mod conflict;
+pub mod integrity;
+pub mod progress;
+pub mod scheduler;
+pub mod throttle;
 pub mod transport;
 pub mod writer;
-pub mod integrity;
-pub mod throttle;
-pub mod scheduler;
-pub mod allocator;
-pub mod progress;
-pub mod conflict;
