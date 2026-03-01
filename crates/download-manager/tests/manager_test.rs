@@ -38,13 +38,15 @@ async fn test_builder_zero_concurrent_fails() {
     let result = DownloadManager::builder()
         .max_concurrent_downloads(0)
         .build();
-    assert!(result.is_err());
+    result.unwrap_err();
 }
 
 #[tokio::test]
 async fn test_download_submission() {
     let dm = DownloadManager::new();
-    let builder = dm.download("https://example.com/test.bin").to("/tmp/test.bin");
+    let builder = dm
+        .download("https://example.com/test.bin")
+        .to("/tmp/test.bin");
     let handle = dm.submit(builder).await.unwrap();
     assert!(!handle.is_cancelled());
 }
@@ -66,7 +68,9 @@ async fn test_download_ids_are_unique() {
 #[tokio::test]
 async fn test_cancellation_via_manager() {
     let dm = DownloadManager::new();
-    let builder = dm.download("https://example.com/test.bin").to("/tmp/test.bin");
+    let builder = dm
+        .download("https://example.com/test.bin")
+        .to("/tmp/test.bin");
     let handle = dm.submit(builder).await.unwrap();
     let id = handle.id();
     assert!(!handle.is_cancelled());

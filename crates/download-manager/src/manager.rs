@@ -1,3 +1,5 @@
+//! Central download manager coordinating submissions and cancellation
+
 use crate::builder::DownloadManagerBuilder;
 use crate::cancellation::CancellationToken;
 use crate::download_builder::DownloadBuilder;
@@ -13,10 +15,9 @@ use download_manager_core::types::status::DownloadStatus;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
-use std::time::Duration;
 use tokio::sync::{oneshot, watch, RwLock};
 
-/// Per-download state tracked by the manager.
+/// Per-download state tracked by the manager
 struct ActiveDownload {
     cancel_token: CancellationToken,
     #[expect(dead_code, reason = "used when executor wires transport pipeline")]
@@ -25,7 +26,7 @@ struct ActiveDownload {
     result_tx: Option<oneshot::Sender<DownloadResult<DownloadComplete>>>,
 }
 
-/// Shared state for the download manager.
+/// Shared state for the download manager
 struct ManagerInner {
     strategy: Strategy,
     #[expect(dead_code, reason = "used when executor selects conflict handler")]
@@ -48,7 +49,7 @@ struct ManagerInner {
     runtime_handle: Option<tokio::runtime::Handle>,
 }
 
-/// The main download manager.
+/// The main download manager
 ///
 /// Despite the generic name, `DownloadManager` is the conventional,
 /// well-understood name for this domain concept.
@@ -75,21 +76,23 @@ pub struct DownloadManager {
 }
 
 impl DownloadManager {
-    /// Create a manager with all default settings.
+    /// Create a manager with all default settings
     ///
     /// Equivalent to `DownloadManager::builder().build().unwrap()`.
+    #[must_use]
     pub fn new() -> Self {
-        Self::from_builder(DownloadManagerBuilder::default()).expect("default config is valid")
+        Self::from_builder(DownloadManagerBuilder::default())
     }
 
-    /// Return a [`DownloadManagerBuilder`] for fine-grained configuration.
+    /// Return a [`DownloadManagerBuilder`] for fine-grained configuration
+    #[must_use]
     pub fn builder() -> DownloadManagerBuilder {
         DownloadManagerBuilder::default()
     }
 
-    /// Create from a built configuration.
-    pub(crate) fn from_builder(builder: DownloadManagerBuilder) -> DownloadResult<Self> {
-        Ok(Self {
+    /// Create from a built configuration
+    pub(crate) fn from_builder(builder: DownloadManagerBuilder) -> Self {
+        Self {
             inner: Arc::new(ManagerInner {
                 strategy: builder.strategy,
                 conflict_policy: builder.conflict_policy,
@@ -99,23 +102,26 @@ impl DownloadManager {
                 global_bandwidth_limit: builder.global_bandwidth_limit,
                 queue: DownloadQueue::new(builder.max_concurrent),
                 cancel_token: CancellationToken::new(),
+                // Start IDs at 1 so that 0 can serve as a sentinel /
+                // "no download" value if needed downstream.
                 next_id: AtomicU64::new(1),
                 active_downloads: RwLock::new(HashMap::new()),
                 tags: RwLock::new(HashMap::new()),
                 runtime_handle: builder.runtime_handle,
             }),
-        })
+        }
     }
 
-    /// Begin configuring a new download for the given URL.
+    /// Begin configuring a new download for the given URL
     ///
     /// Returns a [`DownloadBuilder`] that can be further customized and then
     /// passed to [`submit`](Self::submit).
+    #[must_use]
     pub fn download(&self, url: impl Into<String>) -> DownloadBuilder {
         DownloadBuilder::new(url)
     }
 
-    /// Submit a configured download and get a handle.
+    /// Submit a configured download and get a handle
     ///
     /// This creates the handle infrastructure (cancel token, progress watch
     /// channel, oneshot result channel) but does **not** start actual
@@ -124,37 +130,30 @@ impl DownloadManager {
     ///
     /// Returns `DownloadResult` to allow future validation (e.g., checking
     /// the URL scheme is supported before enqueuing); currently infallible.
+    ///
+    /// # Errors
+    ///
+    /// Currently infallible. Returns `DownloadResult` to support future
+    /// validation (e.g., checking scheme support before enqueuing)
     pub async fn submit(&self, builder: DownloadBuilder) -> DownloadResult<DownloadHandle> {
         let id = self.next_id();
         let cancel_token = self.inner.cancel_token.child_token();
 
-        let initial_progress = DownloadProgress {
-            id,
-            status: DownloadStatus::Queued,
-            bytes_downloaded: 0,
-            total_bytes: None,
-            speed_bytes_per_sec: 0.0,
-            elapsed: Duration::ZERO,
-            eta: None,
-        };
+        let initial_progress = DownloadProgress::builder(id, DownloadStatus::Queued).build();
 
         let (progress_tx, progress_rx) = tokio::sync::watch::channel(initial_progress);
         let (result_tx, result_rx) =
             tokio::sync::oneshot::channel::<DownloadResult<DownloadComplete>>();
 
         // Track per-download state so the executor can later drive the download.
-        self.inner
-            .active_downloads
-            .write()
-            .await
-            .insert(
-                id,
-                ActiveDownload {
-                    cancel_token: cancel_token.clone(),
-                    progress_tx,
-                    result_tx: Some(result_tx),
-                },
-            );
+        self.inner.active_downloads.write().await.insert(
+            id,
+            ActiveDownload {
+                cancel_token: cancel_token.clone(),
+                progress_tx,
+                result_tx: Some(result_tx),
+            },
+        );
 
         // Track tag association.
         if let Some(ref tag) = builder.tag {
@@ -167,10 +166,15 @@ impl DownloadManager {
                 .push(id);
         }
 
-        Ok(DownloadHandle::new(id, cancel_token, progress_rx, result_rx))
+        Ok(DownloadHandle::new(
+            id,
+            cancel_token,
+            progress_rx,
+            result_rx,
+        ))
     }
 
-    /// Cancel a specific download by its [`DownloadId`].
+    /// Cancel a specific download by its [`DownloadId`]
     pub async fn cancel(&self, id: DownloadId) {
         let map = self.inner.active_downloads.read().await;
         if let Some(active) = map.get(&id) {
@@ -178,7 +182,7 @@ impl DownloadManager {
         }
     }
 
-    /// Remove a completed or cancelled download from tracking.
+    /// Remove a completed or cancelled download from tracking
     ///
     /// Called internally when a download finishes. Also available publicly
     /// for manual cleanup.
@@ -191,7 +195,7 @@ impl DownloadManager {
         }
     }
 
-    /// Cancel every download that was tagged with `tag`.
+    /// Cancel every download that was tagged with `tag`
     pub async fn cancel_tag(&self, tag: &str) {
         let ids = {
             let tags = self.inner.tags.read().await;
@@ -205,7 +209,7 @@ impl DownloadManager {
         }
     }
 
-    /// Cancel all active and queued downloads managed by this instance.
+    /// Cancel all active and queued downloads managed by this instance
     pub fn cancel_all(&self) {
         self.inner.cancel_token.cancel();
     }
@@ -221,7 +225,7 @@ impl std::fmt::Debug for DownloadManager {
         f.debug_struct("DownloadManager")
             .field("strategy", &self.inner.strategy)
             .field("cancel_token", &self.inner.cancel_token)
-            .finish()
+            .finish_non_exhaustive()
     }
 }
 
@@ -230,3 +234,8 @@ impl Default for DownloadManager {
         Self::new()
     }
 }
+
+const _: () = {
+    const fn assert_send_sync<T: Send + Sync>() {}
+    assert_send_sync::<DownloadManager>();
+};

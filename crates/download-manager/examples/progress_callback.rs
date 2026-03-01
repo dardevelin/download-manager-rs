@@ -15,8 +15,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .on_progress(|progress| {
             let pct = progress
                 .percentage()
-                .map(|p| format!("{p:.1}%"))
-                .unwrap_or_else(|| "unknown".into());
+                .map_or_else(|| "unknown".into(), |p| format!("{p:.1}%"));
 
             match progress.status {
                 DownloadStatus::Queued => {

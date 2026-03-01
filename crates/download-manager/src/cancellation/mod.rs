@@ -33,4 +33,5 @@
 
 pub mod token;
 
+#[doc(inline)]
 pub use token::CancellationToken;

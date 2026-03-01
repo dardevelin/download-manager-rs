@@ -118,3 +118,11 @@ pub use download_manager_core::types::progress::{ChunkProgress, DownloadProgress
 pub use download_manager_core::types::request::DownloadRequest;
 #[doc(inline)]
 pub use download_manager_core::types::status::DownloadStatus;
+
+#[cfg(feature = "file-writer")]
+#[doc(inline)]
+pub use download_manager_writer_file::FileWriterError;
+
+#[cfg(any(feature = "md5", feature = "sha256", feature = "sha512"))]
+#[doc(inline)]
+pub use download_manager_integrity::HexDecodeError;

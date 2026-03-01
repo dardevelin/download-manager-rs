@@ -9,10 +9,7 @@ use download_manager::{ByteSize, ChunkConfig, DownloadManager};
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Demonstrate ChunkConfig splitting a 100 MB file into 4 chunks.
-    let config = ChunkConfig {
-        chunk_count: 4,
-        min_chunk_size: ByteSize::mib(1),
-    };
+    let config = ChunkConfig::new(4, ByteSize::mib(1));
 
     let file_size = 100 * 1024 * 1024; // 100 MB
     if let Some(chunks) = config.split(Some(file_size)) {

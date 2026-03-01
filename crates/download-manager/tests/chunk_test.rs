@@ -2,10 +2,7 @@ use download_manager::{ByteSize, ChunkConfig};
 
 #[test]
 fn split_large_file_into_chunks() {
-    let config = ChunkConfig {
-        chunk_count: 4,
-        min_chunk_size: ByteSize::from_bytes(100),
-    };
+    let config = ChunkConfig::new(4, ByteSize::from_bytes(100));
     let chunks = config.split(Some(1000)).unwrap();
     assert_eq!(chunks.len(), 4);
 
@@ -20,16 +17,13 @@ fn split_large_file_into_chunks() {
 
     // Verify indices
     for (i, chunk) in chunks.iter().enumerate() {
-        assert_eq!(chunk.index, i as u32);
+        assert_eq!(chunk.index, u32::try_from(i).unwrap());
     }
 }
 
 #[test]
 fn split_returns_none_for_small_file() {
-    let config = ChunkConfig {
-        chunk_count: 4,
-        min_chunk_size: ByteSize::mib(1),
-    };
+    let config = ChunkConfig::new(4, ByteSize::mib(1));
     // File smaller than min_chunk_size * chunk_count
     assert!(config.split(Some(100)).is_none());
 }
@@ -49,10 +43,7 @@ fn default_chunk_config() {
 
 #[test]
 fn split_exact_division() {
-    let config = ChunkConfig {
-        chunk_count: 4,
-        min_chunk_size: ByteSize::from_bytes(1),
-    };
+    let config = ChunkConfig::new(4, ByteSize::from_bytes(1));
     let chunks = config.split(Some(400)).unwrap();
     assert_eq!(chunks.len(), 4);
     // Each chunk should be exactly 100 bytes
@@ -63,10 +54,7 @@ fn split_exact_division() {
 
 #[test]
 fn split_with_remainder() {
-    let config = ChunkConfig {
-        chunk_count: 3,
-        min_chunk_size: ByteSize::from_bytes(1),
-    };
+    let config = ChunkConfig::new(3, ByteSize::from_bytes(1));
     let chunks = config.split(Some(100)).unwrap();
     assert_eq!(chunks.len(), 3);
     // 100 / 3 = 33 per chunk, remainder distributed to first chunks
@@ -80,10 +68,7 @@ fn split_with_remainder() {
 
 #[test]
 fn split_single_chunk() {
-    let config = ChunkConfig {
-        chunk_count: 1,
-        min_chunk_size: ByteSize::from_bytes(1),
-    };
+    let config = ChunkConfig::new(1, ByteSize::from_bytes(1));
     let chunks = config.split(Some(1000)).unwrap();
     assert_eq!(chunks.len(), 1);
     assert_eq!(chunks[0].range.start, 0);

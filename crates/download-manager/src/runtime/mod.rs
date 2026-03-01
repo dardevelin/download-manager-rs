@@ -16,6 +16,9 @@ pub mod async_executor;
 pub mod parallel_executor;
 pub mod sync_executor;
 
+#[doc(inline)]
 pub use async_executor::AsyncExecutor;
+#[doc(inline)]
 pub use parallel_executor::ParallelExecutor;
+#[doc(inline)]
 pub use sync_executor::SyncExecutor;

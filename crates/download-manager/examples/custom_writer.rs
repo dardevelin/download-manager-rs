@@ -34,6 +34,10 @@ impl fmt::Display for MemoryWriterError {
 impl DownloadWriter for MemoryWriter {
     type Error = MemoryWriterError;
 
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "example code targeting 64-bit; offset fits in usize"
+    )]
     fn write_at(&mut self, offset: u64, data: &[u8]) -> Result<(), Self::Error> {
         let end = offset as usize + data.len();
         if self.buf.len() < end {
@@ -77,5 +81,8 @@ fn main() {
     writer.finalize().unwrap();
 
     println!("Buffer size: {} bytes", writer.current_size().unwrap());
-    println!("Contents: {:?}", std::str::from_utf8(writer.data()).unwrap());
+    println!(
+        "Contents: {:?}",
+        std::str::from_utf8(writer.data()).unwrap()
+    );
 }
