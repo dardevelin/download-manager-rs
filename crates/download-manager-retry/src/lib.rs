@@ -1,7 +1,8 @@
-//! Retry and backoff strategies for failed downloads.
+//! Retry and backoff strategies for failed downloads
 
 pub mod backoff;
 
+#[doc(inline)]
 pub use backoff::RetryExecutor;
 
 #[cfg(test)]
@@ -70,19 +71,59 @@ mod tests {
         assert!(d.is_some());
         // Jittered delay should be roughly near 1 second (±25%)
         let millis = d.unwrap().as_millis();
-        assert!(millis >= 750 && millis <= 1250);
+        assert!((750..=1250).contains(&millis));
     }
 
     #[test]
     fn custom_policy() {
-        let executor = RetryExecutor::new(RetryPolicy::Custom(Box::new(|attempt| {
-            if attempt < 2 {
-                Some(Duration::from_millis(100))
-            } else {
-                None
-            }
+        let executor = RetryExecutor::new(RetryPolicy::Custom(std::sync::Arc::new(|attempt| {
+            (attempt < 2).then(|| Duration::from_millis(100))
         })));
-        assert_eq!(executor.delay_for_attempt(1), Some(Duration::from_millis(100)));
+        assert_eq!(
+            executor.delay_for_attempt(1),
+            Some(Duration::from_millis(100))
+        );
         assert_eq!(executor.delay_for_attempt(2), None);
+    }
+
+    #[test]
+    fn fixed_max_attempts_zero_never_retries() {
+        let exec = RetryExecutor::new(RetryPolicy::Fixed {
+            max_attempts: 0,
+            delay: Duration::from_secs(1),
+        });
+        assert_eq!(exec.delay_for_attempt(0), None);
+    }
+
+    #[test]
+    fn max_attempts_one_allows_initial_but_no_retry() {
+        let exec = RetryExecutor::new(RetryPolicy::Fixed {
+            max_attempts: 1,
+            delay: Duration::from_secs(1),
+        });
+        assert_eq!(exec.delay_for_attempt(1), None);
+        assert_eq!(exec.max_attempts(), Some(1));
+    }
+
+    #[test]
+    fn exponential_with_nan_multiplier() {
+        let exec = RetryExecutor::new(RetryPolicy::Exponential {
+            max_attempts: 3,
+            initial_delay: Duration::from_secs(1),
+            multiplier: f64::NAN,
+        });
+        let delay = exec.delay_for_attempt(1);
+        assert!(delay.is_some());
+    }
+
+    #[test]
+    fn exponential_with_infinity_multiplier() {
+        let exec = RetryExecutor::new(RetryPolicy::Exponential {
+            max_attempts: 3,
+            initial_delay: Duration::from_millis(1),
+            multiplier: f64::INFINITY,
+        });
+        let delay = exec.delay_for_attempt(1);
+        assert!(delay.is_some());
     }
 }
