@@ -1,0 +1,19 @@
+[package]
+name = "download-manager-buffer"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Buffer allocator implementations for download-manager-rs"
+
+[features]
+default = ["fixed"]
+fixed = []
+pooled = []
+ring = []
+
+[lints]
+workspace = true
+
+[dependencies]
+download-manager-core = { workspace = true, features = ["alloc"] }

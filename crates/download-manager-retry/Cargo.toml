@@ -1,0 +1,14 @@
+[package]
+name = "download-manager-retry"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Retry and backoff strategies for download-manager-rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+download-manager-core = { workspace = true }
+rand = { workspace = true }

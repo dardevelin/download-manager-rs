@@ -1,0 +1,14 @@
+[package]
+name = "download-manager-throttle"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Bandwidth throttle implementations for download-manager-rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+download-manager-core = { workspace = true }
+tokio = { workspace = true, features = ["time"] }

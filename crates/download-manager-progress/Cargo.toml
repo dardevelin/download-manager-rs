@@ -1,0 +1,15 @@
+[package]
+name = "download-manager-progress"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Progress reporting subsystem for download-manager-rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+download-manager-core = { workspace = true }
+tokio = { workspace = true }
+futures-core = { workspace = true }

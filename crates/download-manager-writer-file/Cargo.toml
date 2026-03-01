@@ -1,0 +1,13 @@
+[package]
+name = "download-manager-writer-file"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "File system writer for download-manager-rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+download-manager-core = { workspace = true }

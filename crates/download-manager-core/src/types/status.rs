@@ -1,0 +1,37 @@
+//! Download status states.
+
+/// The current state of a download.
+#[non_exhaustive]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DownloadStatus {
+    /// Waiting in the queue to start.
+    Queued,
+    /// Actively transferring data.
+    Downloading,
+    /// Download paused by user.
+    Paused,
+    /// Verifying integrity (checksum).
+    Verifying,
+    /// Download completed successfully.
+    Completed,
+    /// Download failed with an error description.
+    #[cfg(feature = "alloc")]
+    Failed(alloc::string::String),
+    /// Download was cancelled.
+    Cancelled,
+}
+
+impl core::fmt::Display for DownloadStatus {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Queued      => f.write_str("Queued"),
+            Self::Downloading => f.write_str("Downloading"),
+            Self::Paused      => f.write_str("Paused"),
+            Self::Verifying   => f.write_str("Verifying"),
+            Self::Completed   => f.write_str("Completed"),
+            #[cfg(feature = "alloc")]
+            Self::Failed(msg) => write!(f, "Failed: {msg}"),
+            Self::Cancelled   => f.write_str("Cancelled"),
+        }
+    }
+}

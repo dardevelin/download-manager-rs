@@ -1,0 +1,16 @@
+[package]
+name = "download-manager-transport-http"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "HTTP transport for download-manager-rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+download-manager-core = { workspace = true }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream"] }
+futures-core = { workspace = true }
+bytes = { workspace = true }

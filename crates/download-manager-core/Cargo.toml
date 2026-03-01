@@ -1,0 +1,17 @@
+[package]
+name = "download-manager-core"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Core traits and types for download-manager-rs (no_std compatible)"
+
+[features]
+default = ["std"]
+std = ["alloc"]
+alloc = []
+
+[lints]
+workspace = true
+
+[dependencies]

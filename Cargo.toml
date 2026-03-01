@@ -1,0 +1,58 @@
+[workspace]
+members = [
+    "crates/download-manager-core",
+    "crates/download-manager-buffer",
+    "crates/download-manager-throttle",
+    "crates/download-manager-integrity",
+    "crates/download-manager-retry",
+    "crates/download-manager-conflict",
+    "crates/download-manager-progress",
+    "crates/download-manager-transport-http",
+    "crates/download-manager-writer-file",
+    "crates/download-manager",
+]
+resolver = "2"
+
+[workspace.package]
+edition = "2021"
+rust-version = "1.75"
+license = "MIT OR Apache-2.0"
+
+[workspace.dependencies]
+download-manager-core = { path = "crates/download-manager-core" }
+download-manager-buffer = { path = "crates/download-manager-buffer" }
+download-manager-throttle = { path = "crates/download-manager-throttle" }
+download-manager-integrity = { path = "crates/download-manager-integrity" }
+download-manager-retry = { path = "crates/download-manager-retry" }
+download-manager-conflict = { path = "crates/download-manager-conflict" }
+download-manager-progress = { path = "crates/download-manager-progress" }
+download-manager-transport-http = { path = "crates/download-manager-transport-http" }
+download-manager-writer-file = { path = "crates/download-manager-writer-file" }
+
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "sync", "fs", "io-util", "macros", "time"] }
+futures-core = "0.3"
+bytes = "1"
+thiserror = "2"
+rand = "0.8"
+tokio-util = { version = "0.7", features = [] }
+
+[workspace.lints.rust]
+ambiguous_negative_literals = "warn"
+missing_debug_implementations = "warn"
+redundant_imports = "warn"
+redundant_lifetimes = "warn"
+trivial_numeric_casts = "warn"
+unsafe_op_in_unsafe_fn = "warn"
+unused_lifetimes = "warn"
+
+[workspace.lints.clippy]
+cargo = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+allow_attributes_without_reason = "warn"
+clone_on_ref_ptr = "warn"
+empty_enum_variants_with_brackets = "warn"
+empty_structs_with_brackets = "warn"
+if_then_some_else_none = "warn"
+semicolon_outside_block = "warn"
+undocumented_unsafe_blocks = "warn"
+unused_result_ok = "warn"

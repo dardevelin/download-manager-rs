@@ -1,0 +1,47 @@
+[package]
+name = "download-manager"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "A flexible, extensible download manager for Rust"
+
+[features]
+default = ["http", "sha256", "file-writer"]
+
+# Transports
+http = ["dep:download-manager-transport-http"]
+
+# Integrity
+md5 = ["dep:download-manager-integrity", "download-manager-integrity/md5"]
+sha256 = ["dep:download-manager-integrity", "download-manager-integrity/sha256"]
+sha512 = ["dep:download-manager-integrity", "download-manager-integrity/sha512"]
+
+# Buffer strategies
+pooled-buffer = ["download-manager-buffer/pooled"]
+ring-buffer = ["download-manager-buffer/ring"]
+
+# Output
+file-writer = ["dep:download-manager-writer-file"]
+
+# Full
+full = ["http", "md5", "sha256", "sha512", "pooled-buffer", "ring-buffer", "file-writer"]
+
+[dependencies]
+download-manager-core = { workspace = true }
+download-manager-buffer = { workspace = true }
+download-manager-throttle = { workspace = true }
+download-manager-retry = { workspace = true }
+download-manager-conflict = { workspace = true }
+download-manager-progress = { workspace = true }
+download-manager-integrity = { workspace = true, optional = true }
+download-manager-transport-http = { workspace = true, optional = true }
+download-manager-writer-file = { workspace = true, optional = true }
+
+tokio = { workspace = true }
+tokio-util = { workspace = true }
+futures-core = { workspace = true }
+bytes = { workspace = true }
+
+[lints]
+workspace = true
