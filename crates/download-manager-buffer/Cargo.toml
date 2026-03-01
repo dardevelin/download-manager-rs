@@ -10,7 +10,8 @@ description = "Buffer allocator implementations for download-manager-rs"
 default = ["fixed"]
 fixed = []
 pooled = []
-ring = []
+tracking = []
+ring = ["tracking"]  # Deprecated alias — use `tracking` instead.
 
 [lints]
 workspace = true

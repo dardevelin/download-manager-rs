@@ -1,9 +1,21 @@
-//! Fixed-size buffer allocator that creates a fresh allocation each time.
+//! Fixed-size buffer allocator that creates a fresh allocation each time
 
 use download_manager_core::traits::allocator::BufferAllocator;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-/// Allocates a fresh `Box<[u8]>` of a given chunk size on every call.
+/// Allocates a fresh `Box<[u8]>` of a given chunk size on every call
+///
+/// # Examples
+///
+/// ```
+/// use download_manager_buffer::FixedAllocator;
+/// use download_manager_core::traits::allocator::BufferAllocator;
+///
+/// let alloc = FixedAllocator::new(4096);
+/// let buf = alloc.allocate(1024);
+/// assert_eq!(buf.len(), 1024);
+/// alloc.deallocate(buf);
+/// ```
 #[derive(Debug)]
 pub struct FixedAllocator {
     chunk_size: usize,
@@ -11,7 +23,8 @@ pub struct FixedAllocator {
 }
 
 impl FixedAllocator {
-    /// Create a new `FixedAllocator` with the given chunk size.
+    /// Create a new `FixedAllocator` with the given chunk size
+    #[must_use]
     pub fn new(chunk_size: usize) -> Self {
         Self {
             chunk_size,
@@ -40,3 +53,8 @@ impl BufferAllocator for FixedAllocator {
         None
     }
 }
+
+const _: () = {
+    const fn assert_send_sync<T: Send + Sync>() {}
+    assert_send_sync::<FixedAllocator>();
+};

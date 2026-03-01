@@ -1,11 +1,23 @@
-//! Pooled buffer allocator that reuses returned buffers.
+//! Pooled buffer allocator that reuses returned buffers
 
 use download_manager_core::traits::allocator::BufferAllocator;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
 /// Pre-allocates a pool of buffers. `allocate()` takes from the pool (or
-/// allocates fresh if the pool is empty), `deallocate()` returns to the pool.
+/// allocates fresh if the pool is empty), `deallocate()` returns to the pool
+///
+/// # Examples
+///
+/// ```
+/// use download_manager_buffer::PooledAllocator;
+/// use download_manager_core::traits::allocator::BufferAllocator;
+///
+/// let alloc = PooledAllocator::new(4096, 4);
+/// let buf = alloc.allocate(4096);
+/// assert_eq!(buf.len(), 4096);
+/// alloc.deallocate(buf);
+/// ```
 #[derive(Debug)]
 pub struct PooledAllocator {
     chunk_size: usize,
@@ -15,7 +27,8 @@ pub struct PooledAllocator {
 
 impl PooledAllocator {
     /// Create a new `PooledAllocator` pre-filled with `initial_count` buffers
-    /// of `chunk_size` bytes each.
+    /// of `chunk_size` bytes each
+    #[must_use]
     pub fn new(chunk_size: usize, initial_count: usize) -> Self {
         let pool: Vec<Box<[u8]>> = (0..initial_count)
             .map(|_| vec![0u8; chunk_size].into_boxed_slice())
@@ -51,7 +64,7 @@ impl BufferAllocator for PooledAllocator {
         self.allocated.load(Ordering::Relaxed)
     }
 
-    /// Returns `None` because the pool can grow beyond the initial allocation.
+    /// Returns `None` because the pool can grow beyond the initial allocation
     ///
     /// The initial pool is a pre-allocation optimization, not a hard capacity limit.
     /// Allocations that exceed the pool will create new buffers on the heap.
@@ -59,3 +72,8 @@ impl BufferAllocator for PooledAllocator {
         None
     }
 }
+
+const _: () = {
+    const fn assert_send_sync<T: Send + Sync>() {}
+    assert_send_sync::<PooledAllocator>();
+};
