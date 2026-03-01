@@ -17,6 +17,7 @@ resolver = "2"
 edition = "2021"
 rust-version = "1.75"
 license = "MIT OR Apache-2.0"
+repository = "https://github.com/dardevelin/download-manager-rs"
 
 [workspace.dependencies]
 download-manager-core = { path = "crates/download-manager-core" }
@@ -32,7 +33,6 @@ download-manager-writer-file = { path = "crates/download-manager-writer-file" }
 tokio = { version = "1", features = ["rt", "rt-multi-thread", "sync", "fs", "io-util", "macros", "time"] }
 futures-core = "0.3"
 bytes = "1"
-thiserror = "2"
 rand = "0.8"
 tokio-util = { version = "0.7", features = [] }
 
@@ -47,12 +47,33 @@ unused_lifetimes = "warn"
 
 [workspace.lints.clippy]
 cargo = { level = "warn", priority = -1 }
+cargo_common_metadata = "allow"
+complexity = { level = "warn", priority = -1 }
+correctness = { level = "warn", priority = -1 }
 pedantic = { level = "warn", priority = -1 }
+perf = { level = "warn", priority = -1 }
+style = { level = "warn", priority = -1 }
+suspicious = { level = "warn", priority = -1 }
 allow_attributes_without_reason = "warn"
+as_pointer_underscore = "warn"
+assertions_on_result_states = "warn"
 clone_on_ref_ptr = "warn"
+deref_by_slicing = "warn"
+disallowed_script_idents = "warn"
+empty_drop = "warn"
 empty_enum_variants_with_brackets = "warn"
 empty_structs_with_brackets = "warn"
+fn_to_numeric_cast_any = "warn"
 if_then_some_else_none = "warn"
+literal_string_with_formatting_args = "allow"
+map_err_ignore = "warn"
+redundant_type_annotations = "warn"
+renamed_function_params = "warn"
 semicolon_outside_block = "warn"
+cast_precision_loss = "allow"
+multiple_crate_versions = "allow"
 undocumented_unsafe_blocks = "warn"
+unnecessary_safety_comment = "warn"
+unnecessary_safety_doc = "warn"
+unneeded_field_pattern = "warn"
 unused_result_ok = "warn"
